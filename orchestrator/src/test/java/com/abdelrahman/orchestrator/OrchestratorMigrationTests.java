@@ -13,6 +13,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 
+import com.abdelrahman.orchestrator.domain.PaymentCurrency;
+
 class OrchestratorMigrationTests extends OrchestratorDatabaseSetup {
 
     @Test
@@ -55,8 +57,8 @@ class OrchestratorMigrationTests extends OrchestratorDatabaseSetup {
                 INSERT INTO payments (
                     id, client_id, client_key, request_hash, amount_minor, currency,
                     payer_ref, merchant_ref, fee_minor, merchant_amount_minor,
-                    step, step_status, deadline_at, correlation_id
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    fee_account_id, step, step_status, deadline_at, correlation_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 id,
                 clientId,
@@ -68,6 +70,7 @@ class OrchestratorMigrationTests extends OrchestratorDatabaseSetup {
                 "merchant-" + id,
                 300L,
                 14700L,
+                feeAccountId(PaymentCurrency.EGP),
                 "RECEIVED",
                 "PENDING",
                 Timestamp.from(Instant.now().plus(Duration.ofMinutes(15))),

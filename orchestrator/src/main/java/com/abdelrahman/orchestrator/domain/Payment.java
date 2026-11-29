@@ -47,6 +47,9 @@ public class Payment {
     @Column(name = "merchant_amount_minor", nullable = false)
     private long merchantAmountMinor;
 
+    @Column(name = "fee_account_id", nullable = false)
+    private UUID feeAccountId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "step", nullable = false)
     private PaymentStage step;
@@ -98,9 +101,44 @@ public class Payment {
             String merchantRef,
             long feeMinor,
             long merchantAmountMinor,
+            UUID feeAccountId,
             UUID correlationId,
             Instant deadlineAt,
             Instant nextActionAt) {
+        this(
+                id,
+                clientId,
+                clientKey,
+                requestHash,
+                amountMinor,
+                currency,
+                payerRef,
+                merchantRef,
+                feeMinor,
+                merchantAmountMinor,
+                feeAccountId,
+                correlationId,
+                deadlineAt,
+                nextActionAt,
+                null);
+    }
+
+    public Payment(
+            UUID id,
+            String clientId,
+            String clientKey,
+            String requestHash,
+            long amountMinor,
+            String currency,
+            String payerRef,
+            String merchantRef,
+            long feeMinor,
+            long merchantAmountMinor,
+            UUID feeAccountId,
+            UUID correlationId,
+            Instant deadlineAt,
+            Instant nextActionAt,
+            String responseSnapshot) {
         this.id = id;
         this.clientId = clientId;
         this.clientKey = clientKey;
@@ -111,9 +149,11 @@ public class Payment {
         this.merchantRef = merchantRef;
         this.feeMinor = feeMinor;
         this.merchantAmountMinor = merchantAmountMinor;
+        this.feeAccountId = feeAccountId;
         this.correlationId = correlationId;
         this.deadlineAt = deadlineAt;
         this.nextActionAt = nextActionAt;
+        this.responseSnapshot = responseSnapshot;
         this.step = PaymentStage.RECEIVED;
         this.stepStatus = StepStatus.PENDING;
         this.currentAttempt = 1;

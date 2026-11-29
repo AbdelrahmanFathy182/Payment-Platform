@@ -3,15 +3,21 @@ package com.abdelrahman.orchestrator.config;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
+import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+import com.abdelrahman.orchestrator.domain.PaymentCurrency;
+
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
 @Validated
@@ -40,7 +46,14 @@ public record OrchestratorProperties(
     public record Fee(
             @NotNull @DecimalMin("0") @DecimalMax("1") BigDecimal rate,
             @NotNull RoundingMode rounding,
-            @NotBlank String accountId) {
+            @NotEmpty Map<PaymentCurrency, UUID> accounts) {
+
+        @AssertTrue(message = "EGP and USD fee accounts are required")
+        public boolean isAccountsComplete() {
+            return accounts != null
+                    && accounts.containsKey(PaymentCurrency.EGP)
+                    && accounts.containsKey(PaymentCurrency.USD);
+        }
     }
 
     public record Credentials(

@@ -36,4 +36,25 @@ public class ClientIdempotency {
 
     protected ClientIdempotency() {
     }
+
+    public ClientIdempotency(
+            ClientIdempotencyId id,
+            UUID paymentId,
+            String requestHash,
+            String responseSnapshot,
+            Instant expiresAt) {
+        this.id = id;
+        this.paymentId = paymentId;
+        this.requestHash = requestHash;
+        this.responseSnapshot = responseSnapshot;
+        this.expiresAt = expiresAt;
+    }
+
+    public String requestHash() {
+        return requestHash;
+    }
+
+    public String responseSnapshot() {
+        return responseSnapshot;
+    }
 }
