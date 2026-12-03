@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
@@ -147,6 +148,28 @@ class PaymentIntakeTests extends OrchestratorDatabaseSetup {
     }
 
     @Test
+    void sameKeyWithDifferentBodyReturnsConflict() throws Exception {
+        String key = key();
+        String firstBody = json(15000L, "EGP", "payer-conflict", "merchant-conflict");
+        String changedBody = json(16000L, "EGP", "payer-conflict", "merchant-conflict");
+
+        mockMvc.perform(post("/payments")
+                        .with(httpBasic("orchestrator-client", "orchestrator-client-pass"))
+                        .header("Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(firstBody))
+                .andExpect(status().isAccepted());
+
+        mockMvc.perform(post("/payments")
+                        .with(httpBasic("orchestrator-client", "orchestrator-client-pass"))
+                        .header("Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(changedBody))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("IDEMPOTENCY_CONFLICT"));
+    }
+
+    @Test
     void concurrentDuplicateCreatesOnePayment() throws Exception {
         CreatePaymentRequest request = request(15000L, PaymentCurrency.USD, "payer-4", "merchant-4");
         String key = key();
@@ -199,7 +222,30 @@ class PaymentIntakeTests extends OrchestratorDatabaseSetup {
                         .header("Idempotency-Key", key())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(15000L, "GBP", "payer-7", "merchant-7")))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
+    void malformedJsonIsBadRequest() throws Exception {
+        mockMvc.perform(post("/payments")
+                        .with(httpBasic("orchestrator-client", "orchestrator-client-pass"))
+                        .header("Idempotency-Key", key())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
+    void nonPositiveAmountIsBadRequest() throws Exception {
+        mockMvc.perform(post("/payments")
+                        .with(httpBasic("orchestrator-client", "orchestrator-client-pass"))
+                        .header("Idempotency-Key", key())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(0L, "EGP", "payer-10", "merchant-10")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
     }
 
     @Test
@@ -208,7 +254,19 @@ class PaymentIntakeTests extends OrchestratorDatabaseSetup {
                         .with(httpBasic("orchestrator-client", "orchestrator-client-pass"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(15000L, "EGP", "payer-8", "merchant-8")))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MISSING_HEADER"));
+    }
+
+    @Test
+    void blankIdempotencyHeaderIsBadRequest() throws Exception {
+        mockMvc.perform(post("/payments")
+                        .with(httpBasic("orchestrator-client", "orchestrator-client-pass"))
+                        .header("Idempotency-Key", " ")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(15000L, "EGP", "payer-9", "merchant-9")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
     }
 
     private String key() {
