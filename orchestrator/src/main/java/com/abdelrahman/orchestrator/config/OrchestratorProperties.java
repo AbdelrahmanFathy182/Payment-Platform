@@ -2,6 +2,7 @@ package com.abdelrahman.orchestrator.config;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
@@ -25,7 +26,8 @@ import jakarta.validation.constraints.NotNull;
 public record OrchestratorProperties(
         @Valid @NotNull Timing timing,
         @Valid @NotNull Fee fee,
-        @Valid @NotNull Credentials credentials) {
+        @Valid @NotNull Credentials credentials,
+        @Valid @NotNull Psp psp) {
 
     public record Timing(
             @NotNull Duration fastPollInterval,
@@ -63,5 +65,11 @@ public record OrchestratorProperties(
     }
 
     public record Basic(@NotBlank String username, @NotBlank String password) {
+    }
+
+    public record Psp(
+            @NotNull URI baseUrl,
+            @NotNull Duration connectTimeout,
+            @NotNull Duration readTimeout) {
     }
 }
