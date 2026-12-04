@@ -24,6 +24,14 @@ public class AttemptId implements Serializable {
         this.attemptNo = attemptNo;
     }
 
+    public UUID paymentId() {
+        return paymentId;
+    }
+
+    public int attemptNo() {
+        return attemptNo;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {
